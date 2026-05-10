@@ -20,10 +20,14 @@ pub fn find_collision(s: &str, p: u32, m: u64) -> String {
     // Constant used to shift the second half of the string
     let p_16 = p_pows[16];
 
-    // 3. Phase 1: Precompute hashes for the "Left" side (a)
-    // We store (hash, index) in a flat Vec. 
-    // 30 million entries takes ~480MB (30M * 16 bytes), safely under 1GB.
-    let table_size = 30_000_000;
+    // 3. Dynamic Scaling for Time Limit Defense
+    // If m is small, a huge table is overkill.
+    // Optimal table size via birthday paradox/ MITM is roughly sqrt(m).
+    let optimal_a = (m as f64).sqrt() as usize;
+    // Cap at 4,000,000 to heavily bound the execution time and allocation overhead!
+    // 4 million takes ~60MB and initializes instantly.
+    let table_size = optimal_a.saturating_mul(10).clamp(10_000, 4_000_000);
+    
     let mut table: Vec<(u64, u32)> = Vec::with_capacity(table_size);
 
     let mut current_h_a = 0u128;
